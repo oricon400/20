@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕵️‍♂️ 이모티콘 스무고개 AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+        body { font-family: 'Jua', sans-serif; }
+        .chat-bubble { animation: popIn 0.3s ease-out; }
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .listening { animation: pulse 1.5s infinite; background-color: #ef4444 !important; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-indigo-900 to-purple-900 min-h-screen text-white flex flex-col items-center p-4">
+
+    <header class="text-center mt-8 mb-6">
+        <h1 class="text-5xl mb-2">🕵️‍♂️ 스무고개 AI</h1>
+        <div id="chanceBadge" class="bg-yellow-400 text-indigo-900 px-6 py-2 rounded-full text-xl font-bold shadow-lg inline-block">
+            남은 기회: 20번
+        </div>
+    </header>
+
+    <main class="w-full max-w-md bg-white/20 backdrop-blur-xl rounded-[2rem] p-6 shadow-2xl border border-white/30 flex flex-col h-[500px]">
+        <div id="chatWindow" class="flex-grow overflow-y-auto space-y-4 pr-2 mb-4">
+            <div class="chat-bubble flex justify-start">
+                <div class="bg-white text-indigo-900 px-5 py-3 rounded-2xl rounded-tl-none shadow-md max-w-[85%] text-lg">
+                    안녕! 👋 내가 비밀 단어를 하나 생각했어! <br><b>무엇인지 맞춰볼래?</b> 🍎🦁🚗
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col items-center gap-3">
+            <div id="statusText" class="text-indigo-200 text-sm h-5 italic">버튼을 누르고 말해봐!</div>
+            <button id="micBtn" class="w-24 h-24 bg-blue-500 rounded-full flex items-center justify-center shadow-2xl transition-all active:scale-90 glow-effect">
+                <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                </svg>
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // 게임 데이터
+        const targetWord = "기린"; // 정답 예시
+        let chances = 20;
+        const chatWindow = document.getElementById('chatWindow');
+        const micBtn = document.getElementById('micBtn');
+        const statusText = document.getElementById('statusText');
+        const chanceBadge = document.getElementById('chanceBadge');
+
+        // 메시지 추가 함수
+        function addMessage(role, text) {
+            const div = document.createElement('div');
+            div.className = `chat-bubble flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const content = document.createElement('div');
+            content.className = role === 'user' 
+                ? "bg-blue-600 text-white px-5 py-3 rounded-2xl rounded-tr-none shadow-md max-w-[85%] text-lg"
+                : "bg-white text-indigo-900 px-5 py-3 rounded-2xl rounded-tl-none shadow-md max-w-[85%] text-lg";
+            
+            content.innerHTML = text;
+            div.appendChild(content);
+            chatWindow.appendChild(div);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        // 음성 인식 설정
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ko-KR';
+            recognition.interimResults = false;
+
+            micBtn.onclick = () => {
+                recognition.start();
+                micBtn.classList.add('listening');
+                statusText.innerText = "듣고 있어요...👂";
+            };
+
+            recognition.onresult = (event) => {
+                const speech = event.results[0][0].transcript;
+                addMessage('user', speech);
+                processGame(speech);
+            };
+
+            recognition.onend = () => {
+                micBtn.classList.remove('listening');
+                statusText.innerText = "버튼을 누르고 말해봐!";
+            };
+        }
+
+        // 게임 로직
+        function processGame(input) {
+            setTimeout(() => {
+                if (input.includes(targetWord)) {
+                    addMessage('ai', `🎉 <b>정답이야!!!</b> 🎉<br>내가 생각한 건 🦒[${targetWord}]이었어! 대단한걸?`);
+                    chanceBadge.innerText = "게임 클리어! ✨";
+                    chanceBadge.classList.replace('bg-yellow-400', 'bg-green-400');
+                } else {
+                    chances--;
+                    chanceBadge.innerText = `남은 기회: ${chances}번`;
+                    
+                    let hint = "음... 아냐! 🙅‍♂️";
+                    if(chances === 19) hint = "힌트를 줄게! 🦒 목이 아주 길어~";
+                    if(chances === 15) hint = "주로 아프리카 초원에 살고 있지! 🌍";
+                    
+                    addMessage('ai', `${hint} <br>다시 질문해봐! 🤔`);
+                }
+
+                if (chances <= 0) {
+                    addMessage('ai', `기회를 모두 다 썼어 😭 <br>정답은 🦒<b>[${targetWord}]</b>였어!`);
+                }
+            }, 800);
+        }
+    </script>
+</body>
+</html>
